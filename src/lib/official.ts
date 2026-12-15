@@ -171,6 +171,9 @@ function castPayload(c: Cast) {
   if (showFace !== undefined) p.showFace = showFace;
   // Q&A は1件でも入力があるときだけ送る（すべて空なら公式サイト側のQ&Aを残す）
   if (c.qa?.length) p.qa = c.qa;
+  // 可能オプション・個人オプションは、ORBITで設定したことがある女性だけ送る（null のあいだは公式サイト側を残す）
+  if (c.optionMarks) p.optionMarks = c.optionMarks;
+  if (c.personalOptions) p.personalOptions = c.personalOptions;
   return p;
 }
 
@@ -491,4 +494,33 @@ export async function autoDeliverCast(castId: number) {
 }
 export async function autoDeliverCastFields(castIds: number[], what: string) {
   if ((await getSettings()).autoSyncGirl) await deliverCastFields(castIds, what);
+}
+
+/* ---------- 可能オプション（公式サイトのオプション一覧・女性ごとの設定の読み込み） ---------- */
+export type OfficialOption = { id: number; name: string; price: number; priceMode: string };
+
+export async function fetchOfficialOptions(): Promise<{ ok: boolean; message: string; items: OfficialOption[] }> {
+  const conn = await getConn();
+  if (!conn) return { ok: false, message: "公式サイトが未接続です", items: [] };
+  const r = await call(conn, "GET", "options");
+  if (!r.ok) return { ok: false, message: r.status === 404 ? "公式サイトがオプション一覧に未対応です（公式サイトの更新が必要です）" : r.error, items: [] };
+  const items = (Array.isArray(r.data?.items) ? r.data.items : []) as OfficialOption[];
+  return { ok: true, message: "", items };
+}
+
+/** 公式サイトにいまある、この女性の可能オプション・個人オプション */
+export async function fetchOfficialCastOptions(castId: number): Promise<{ ok: boolean; message: string; optionMarks?: Record<string, string>; personalOptions?: { name: string; price: string; note: string }[] }> {
+  const conn = await getConn();
+  if (!conn) return { ok: false, message: "公式サイトが未接続です" };
+  const [own] = await db.select({ id: casts.id }).from(casts).where(and(eq(casts.id, castId), eq(casts.shopId, await currentShopId())));
+  if (!own) return { ok: false, message: "女性が見つかりません" };
+  const rid = await remoteIdOf(conn, castId);
+  if (!rid) return { ok: false, message: "この女性はまだ公式サイトとつながっていません（一度保存すると追加されます）" };
+  const r = await call(conn, "GET", "casts");
+  if (!r.ok) return { ok: false, message: r.error };
+  const items = (Array.isArray(r.data?.items) ? r.data.items : []) as { id: number; optionMarks?: Record<string, string>; personalOptions?: { name: string; price: string; note: string }[] }[];
+  const it = items.find((x) => String(x.id) === rid);
+  if (!it) return { ok: false, message: "公式サイトにこの女性が見つかりません" };
+  if (!("optionMarks" in it)) return { ok: false, message: "公式サイトがオプションの読み込みに未対応です（公式サイトの更新が必要です）" };
+  return { ok: true, message: "", optionMarks: it.optionMarks ?? {}, personalOptions: it.personalOptions ?? [] };
 }

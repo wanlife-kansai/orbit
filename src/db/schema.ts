@@ -80,6 +80,10 @@ export const casts = pgTable("casts", {
   siteFields: jsonb("site_fields").$type<Record<string, Record<string, string | string[]>>>().notNull().default({}),
   qa: jsonb("qa").$type<{ q: string; a: string }[]>().notNull().default([]),
   qaBySite: jsonb("qa_by_site").$type<Record<string, { q: string; a: string }[]>>().notNull().default({}),
+  /** 可能オプション（公式サイト用）：{ [公式サイトのオプションID]: "◉"|"◯"|"▲"|"×" }。null＝ORBITでは管理しない（公式サイトに送らない） */
+  optionMarks: jsonb("option_marks").$type<Record<string, string> | null>(),
+  /** 個人オプション（公式サイト用）。null＝ORBITでは管理しない */
+  personalOptions: jsonb("personal_options").$type<{ name: string; price: string; note: string }[] | null>(),
   isNew: boolean("is_new").notNull().default(false),
   isPublished: boolean("is_published").notNull().default(true),
   message: text("message").notNull().default(""),

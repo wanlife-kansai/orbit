@@ -28,6 +28,21 @@ const qaList = (v: unknown) =>
     .filter((x) => x.q || x.a)
     .slice(0, QA_MAX);
 
+const MARKS = ["◉", "◯", "▲", "×"];
+const marksOf = (v: unknown): Record<string, string> | null => {
+  if (v === null || v === undefined || typeof v !== "object" || Array.isArray(v)) return null;
+  const out: Record<string, string> = {};
+  for (const [k, x] of Object.entries(v as Record<string, unknown>)) if (/^\d+$/.test(k) && typeof x === "string" && MARKS.includes(x)) out[k] = x;
+  return out;
+};
+const personalOf = (v: unknown) =>
+  Array.isArray(v)
+    ? v
+        .map((x) => ({ name: clip((x as { name?: string })?.name, 40).trim(), price: clip((x as { price?: string })?.price, 20).trim(), note: clip((x as { note?: string })?.note, 60).trim() }))
+        .filter((x) => x.name)
+        .slice(0, 20)
+    : null;
+
 function clean(input: CastInput) {
   const siteFields: Record<string, Record<string, string | string[]>> = {};
   for (const [site, vals] of Object.entries(input.siteFields ?? {})) {
@@ -89,6 +104,8 @@ function clean(input: CastInput) {
     siteFields,
     qa: qaList(input.qa),
     qaBySite,
+    optionMarks: marksOf(input.optionMarks),
+    personalOptions: personalOf(input.personalOptions),
     memo: clip(input.memo, 2000),
   };
 }

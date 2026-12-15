@@ -10,6 +10,7 @@ import { BasicTab } from "./BasicTab";
 import { CommentTab } from "./CommentTab";
 import { SitesTab } from "./SitesTab";
 import { QaTab } from "./QaTab";
+import { OptionsTab } from "./OptionsTab";
 import { PhotoTab, type Photo } from "./PhotoTab";
 
 const TABS = [
@@ -17,6 +18,7 @@ const TABS = [
   { key: "comment", label: "紹介文" },
   { key: "sites", label: "サイトごとの項目" },
   { key: "qa", label: "質問と答え" },
+  { key: "options", label: "オプション" },
   { key: "photo", label: "写真" },
 ] as const;
 type Tab = (typeof TABS)[number]["key"];
@@ -168,6 +170,7 @@ export function CastEditor({
           {tab === "comment" && <CommentTab v={v} set={set} />}
           {tab === "sites" && <SitesTab v={v} set={set} targetSites={targetSites.filter((s) => !off.has(s))} />}
           {tab === "qa" && <QaTab v={v} set={set} targetSites={targetSites} castId={castId} />}
+          {tab === "options" && <OptionsTab v={v} set={set} castId={castId} />}
           {tab === "photo" && <PhotoTab castId={castId} photos={photos} onPhotos={setPhotos} />}
         </div>
 

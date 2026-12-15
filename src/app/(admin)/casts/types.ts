@@ -1,6 +1,7 @@
 import type { schema } from "@/db";
 
 export type QaItem = { q: string; a: string };
+export type PersonalOption = { name: string; price: string; note: string };
 
 /** 編集画面とサーバーのあいだでやりとりする女性プロフィール */
 export type CastInput = {
@@ -49,6 +50,9 @@ export type CastInput = {
   siteFields: Record<string, Record<string, string | string[]>>;
   qa: QaItem[];
   qaBySite: Record<string, QaItem[]>;
+  /** null＝ORBITでは管理しない（公式サイト側の設定をそのまま残す） */
+  optionMarks: Record<string, string> | null;
+  personalOptions: PersonalOption[] | null;
   memo: string;
 };
 
@@ -101,6 +105,8 @@ export function toInput(c: Cast | null): CastInput {
     siteFields: c?.siteFields ?? {},
     qa: c?.qa ?? [],
     qaBySite: c?.qaBySite ?? {},
+    optionMarks: c?.optionMarks ?? null,
+    personalOptions: c?.personalOptions ?? null,
     memo: c?.memo ?? "",
   };
 }
