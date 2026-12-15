@@ -41,6 +41,7 @@ export default async function SchedulePage({ searchParams }: { searchParams: Pro
       </PageHeader>
       <WeekGrid
         key={monday}
+        monday={monday}
         dates={dates}
         casts={casts}
         dayChangeHour={shop.dayChangeHour}

@@ -54,6 +54,34 @@ export async function copyPrevWeek(monday: string) {
   revalidatePath("/schedule");
 }
 
+/**
+ * 週まるごとコピー：from週（月曜）の全員分の出勤を to週 にそのまま写す。
+ * to週は from週と同じ内容になる（from週で未入力の日は、to週でも未入力に戻す）。
+ */
+export async function copyWeekTo(fromMonday: string, toMonday: string): Promise<{ ok: boolean; message: string; cells: Cell[] }> {
+  const D = /^\d{4}-\d{2}-\d{2}$/;
+  if (!D.test(fromMonday) || !D.test(toMonday) || fromMonday === toMonday) return { ok: false, message: "コピー元とコピー先の週を確認してください", cells: [] };
+  const shopId = await currentShopId();
+  const inWeek = (mon: string) =>
+    and(eq(schema.schedules.shopId, shopId), gte(schema.schedules.date, mon), lte(schema.schedules.date, addDays(mon, 6)));
+  const src = await db.select().from(schema.schedules).where(inWeek(fromMonday));
+  const before = await db.select({ castId: schema.schedules.castId, date: schema.schedules.date }).from(schema.schedules).where(inWeek(toMonday));
+  const shift = Math.round((Date.parse(toMonday) - Date.parse(fromMonday)) / 86400000);
+  await db.delete(schema.schedules).where(inWeek(toMonday));
+  const cells: Cell[] = [];
+  for (const p of src) {
+    const date = addDays(p.date, shift);
+    await db.insert(schema.schedules).values({ shopId, castId: p.castId, date, start: p.start, end: p.end, off: p.off });
+    cells.push({ castId: p.castId, date, start: p.start, end: p.end, off: p.off });
+  }
+  const touched = new Map<string, { castId: number; date: string }>();
+  for (const c of [...before, ...cells]) touched.set(`${c.castId}_${c.date}`, { castId: c.castId, date: c.date });
+  await afterForShop(() => deliverSchedules([...touched.values()]));
+  revalidatePath("/schedule", "layout");
+  revalidatePath("/");
+  return { ok: true, message: `${cells.length}件を貼り付けました`, cells };
+}
+
 type Base = Record<string, { start: string; end: string; off?: boolean }>;
 /** 基本出勤（曜日ごと）を保存 */
 export async function saveBaseSchedule(castId: number, base: Base) {
