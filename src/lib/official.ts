@@ -1,4 +1,4 @@
-import { and, desc, eq } from "drizzle-orm";
+import { and, desc, eq, gte } from "drizzle-orm";
 import { getSettings } from "./settings";
 import { db, schema } from "@/db";
 import { currentShopId, getShop } from "./shop";
@@ -189,8 +189,13 @@ export function deliverCast(castId: number) {
     if (!c || isOffFor(c, "official")) return;
     const rid = await remoteIdOf(conn, castId);
     if (rid) {
-      await log(conn, `女性「${c.name}」を更新`, await call(conn, "PATCH", `casts/${rid}`, castPayload(c)));
-      return;
+      const r = await call(conn, "PATCH", `casts/${rid}`, castPayload(c));
+      if (r.status !== 404) {
+        await log(conn, `女性「${c.name}」を更新`, r);
+        return;
+      }
+      // 公式サイト側にもういない（サイト側で消された・入れ替えた）→ つながりを外して新しく追加し直す
+      await db.delete(castPortalMap).where(and(eq(castPortalMap.castId, castId), eq(castPortalMap.portalId, conn.portalId)));
     }
     if (c.age === null) {
       await log(conn, `女性「${c.name}」を追加`, { ok: false, status: 400, data: null, error: "年齢が空のため公式サイトに追加できません" });
@@ -203,6 +208,14 @@ export function deliverCast(castId: number) {
         .insert(castPortalMap)
         .values({ shopId: (await currentShopId()), castId, portalId: conn.portalId, remoteId: String(r.data.id) })
         .onConflictDoUpdate({ target: [castPortalMap.castId, castPortalMap.portalId], set: { remoteId: String(r.data.id) } });
+      // 追加したばかりの女性には、今日以降の出勤もまとめて送る
+      const shop = await getShop();
+      const today = businessDate(shop.dayChangeHour);
+      const rows = await db
+        .select({ date: schedules.date })
+        .from(schedules)
+        .where(and(eq(schedules.castId, castId), gte(schedules.date, today)));
+      if (rows.length) await deliverSchedules(rows.map((x) => ({ castId, date: x.date })));
     }
   });
 }
