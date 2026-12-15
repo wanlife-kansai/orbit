@@ -1,4 +1,5 @@
 "use client";
+import { askConfirm } from "@/lib/askConfirm";
 import { useState, useTransition } from "react";
 import { QA_MAX, QA_Q_MAX } from "@/lib/castFields";
 import { QA_SITES, siteName } from "@/lib/sites";
@@ -108,8 +109,8 @@ export function QaTab({ v, set, targetSites, castId }: Props) {
                 defaultValue=""
                 onChange={(e) => {
                   const o = others.find((x) => x.id === Number(e.target.value));
-                  if (o && confirm(`${o.name} のQ&A（${o.qa.length}件）で置き換えますか？`)) set("qa", o.qa);
                   e.target.value = "";
+                  if (o) void askConfirm(`${o.name} のQ&A（${o.qa.length}件）で置き換えますか？`, { ok: "置き換える" }).then((ok) => ok && set("qa", o.qa));
                 }}
               >
                 <option value="">{others.length ? "読み込む女性を選択" : "Q&Aのある女性がいません"}</option>

@@ -1,4 +1,5 @@
 "use client";
+import { askConfirm } from "@/lib/askConfirm";
 import Link from "next/link";
 import { useMemo, useState, useTransition } from "react";
 import { deleteCasts, pushCastsToSites, toggleNew, togglePublished } from "./actions";
@@ -134,15 +135,15 @@ export function CastList({ rows, officialConnected }: { rows: Row[]; officialCon
             className="btn"
             disabled={pending || !officialConnected}
             title={officialConnected ? "" : "公式サイトが未接続です"}
-            onClick={() => { if (confirm(`${sel.size}人のプロフィールを公式サイトへ送りますか？`)) run(() => pushCastsToSites([...sel])); }}
+            onClick={() => { void askConfirm(`${sel.size}人のプロフィールを公式サイトへ送りますか？`, { ok: "送る" }).then((ok) => ok && run(() => pushCastsToSites([...sel]))); }}
           >
             公式サイトへ送る
           </button>
           <button
             className="btn-danger"
             disabled={pending}
-            onClick={() => {
-              if (confirm(`${sel.size}人を削除しますか？\n写真・出勤も消えます（公式サイトでは非公開になります）。`)) {
+            onClick={async () => {
+              if (await askConfirm(`${sel.size}人を削除しますか？\n写真・出勤も消えます（公式サイトでは非公開になります）。`, { ok: "削除する", danger: true })) {
                 const ids = [...sel];
                 setSel(new Set());
                 run(() => deleteCasts(ids));

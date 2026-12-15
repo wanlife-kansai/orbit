@@ -1,4 +1,5 @@
 "use client";
+import { askConfirm } from "@/lib/askConfirm";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { PlanRow } from "@/lib/portals/fdc";
 import { batchesAction, planAction, restoreManyAction, sendManyAction } from "./actions";
@@ -50,7 +51,7 @@ export function BulkSync() {
 
   async function send() {
     if (!diff.length) return;
-    if (!confirm(`違う ${diff.length}件 をORBITの出勤で上書きして、風俗データセンター（公式サイト）へ送ります。\n送る前の値は保存され、あとで元に戻せます。よろしいですか？`)) return;
+    if (!(await askConfirm(`違う ${diff.length}件 をORBITの出勤で上書きして、風俗データセンター（公式サイト）へ送ります。\n送る前の値は保存され、あとで元に戻せます。よろしいですか？`, { ok: "送る" }))) return;
     const batch = `${today}-${Date.now().toString(36)}`;
     stop.current = false;
     setProgress({ done: 0, total: diff.length });
@@ -73,7 +74,7 @@ export function BulkSync() {
   }
 
   async function restore(batch: string) {
-    if (!confirm("この送信の前の値に、データセンターを戻します。よろしいですか？")) return;
+    if (!(await askConfirm("この送信の前の値に、データセンターを戻します。よろしいですか？", { ok: "元に戻す" }))) return;
     setBusy("元に戻しています…");
     let total = 0;
     for (let i = 0; i < 100; i++) {

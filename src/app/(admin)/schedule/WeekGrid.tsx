@@ -1,4 +1,5 @@
 "use client";
+import { askConfirm } from "@/lib/askConfirm";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { copyWeekTo, saveWeek, type Cell } from "./actions";
 import { parseTimeText, showTimeText } from "@/lib/timeText";
@@ -152,14 +153,19 @@ export function WeekGrid({ monday, dates, casts, initial, dayChangeHour }: Props
     return () => clearTimeout(t);
   }, [cells, dirty, flush]);
 
-  // 保存前にページを離れようとしたら止める
+  // ページを離れる・隠れるときは、待たずにすぐ保存する（離れるのを止める確認は出さない）
+  const flushRef = useRef(flush);
+  flushRef.current = flush;
   useEffect(() => {
-    const h = (e: BeforeUnloadEvent) => {
-      if (dirty.size) e.preventDefault();
+    const h = () => flushRef.current();
+    window.addEventListener("pagehide", h);
+    document.addEventListener("visibilitychange", h);
+    return () => {
+      window.removeEventListener("pagehide", h);
+      document.removeEventListener("visibilitychange", h);
+      h();
     };
-    window.addEventListener("beforeunload", h);
-    return () => window.removeEventListener("beforeunload", h);
-  }, [dirty]);
+  }, []);
 
   const incomplete = [...dirty].filter((k) => cells[k] && !savable(cells[k])).length;
 
@@ -191,7 +197,7 @@ export function WeekGrid({ monday, dates, casts, initial, dayChangeHour }: Props
   };
   const pasteWeek = async () => {
     if (!monday || !weekClip || weekClip === monday) return;
-    if (!confirm(`${mdLabel(weekClip)}の週（全員分）を、この週（${mdLabel(monday)}〜${mdLabel(dates[dates.length - 1].date)}）に貼り付けます。\nこの週にすでに入っている出勤は、コピー元と同じ内容に置き換わります。よろしいですか？`)) return;
+    if (!(await askConfirm(`${mdLabel(weekClip)}の週（全員分）を、この週（${mdLabel(monday)}〜${mdLabel(dates[dates.length - 1].date)}）に貼り付けます。\nこの週にすでに入っている出勤は、コピー元と同じ内容に置き換わります。よろしいですか？`, { ok: "貼り付ける" }))) return;
     setPasting(true);
     await saving.current;
     try {

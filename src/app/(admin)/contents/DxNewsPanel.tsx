@@ -1,4 +1,5 @@
 "use client";
+import { askConfirm } from "@/lib/askConfirm";
 import { useEffect, useState, useTransition } from "react";
 import { loadDxNews, removeDxNews, sendDxNews } from "./actions";
 
@@ -30,9 +31,9 @@ export function DxNewsPanel({ templates }: { templates: Tpl[] }) {
     });
   useEffect(refresh, []);
 
-  const send = () => {
+  const send = async () => {
     const label = mode === "now" ? "今すぐ風俗DXに公開" : `${reserve.replace("T", " ")} に予約`;
-    if (!confirm(`「${title}」を${label}します。よろしいですか？`)) return;
+    if (!(await askConfirm(`「${title}」を${label}します。よろしいですか？`))) return;
     start(async () => {
       const r = await sendDxNews({ title, content, reserve: mode === "reserve" ? reserve : "" });
       setMsg({ ok: r.ok, text: r.message });
@@ -44,8 +45,8 @@ export function DxNewsPanel({ templates }: { templates: Tpl[] }) {
       }
     });
   };
-  const remove = (n: News) => {
-    if (!confirm(`風俗DXのお店速報「${n.title}」を削除します。元に戻せません。よろしいですか？`)) return;
+  const remove = async (n: News) => {
+    if (!(await askConfirm(`風俗DXのお店速報「${n.title}」を削除します。元に戻せません。よろしいですか？`, { ok: "削除する", danger: true }))) return;
     start(async () => {
       const r = await removeDxNews(n.id, n.title);
       setMsg({ ok: r.ok, text: r.message });

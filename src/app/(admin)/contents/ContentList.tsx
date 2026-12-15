@@ -1,4 +1,5 @@
 "use client";
+import { askConfirm } from "@/lib/askConfirm";
 import Link from "next/link";
 import { useMemo, useState, useTransition } from "react";
 import { removeContents, setTimer, setTimerAll } from "./actions";
@@ -57,7 +58,7 @@ export function ContentList({ items, kinds }: { items: Item[]; kinds: string[] }
         <span className="text-zinc-500">選択 {sel.length}件：</span>
         <button className="btn" disabled={!sel.length || pending} onClick={() => run(() => setTimerAll(sel, true))}>選んだ枠の予約を開始</button>
         <button className="btn" disabled={!sel.length || pending} onClick={() => run(() => setTimerAll(sel, false))}>まとめて停止</button>
-        <button className="btn-danger" disabled={!sel.length || pending} onClick={() => confirm(`${sel.length}件を一覧から外します。よろしいですか？`) && run(async () => { await removeContents(sel); setSel([]); })}>選んだ枠を削除</button>
+        <button className="btn-danger" disabled={!sel.length || pending} onClick={() => void askConfirm(`${sel.length}件を一覧から外します。よろしいですか？`).then((ok) => ok && run(async () => { await removeContents(sel); setSel([]); }))}>選んだ枠を削除</button>
         {msg && <span className="text-emerald-300">{msg}</span>}
       </div>
       {groups.map((g) => (

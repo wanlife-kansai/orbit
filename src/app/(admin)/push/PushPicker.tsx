@@ -1,4 +1,5 @@
 "use client";
+import { askConfirm } from "@/lib/askConfirm";
 import { useState, useTransition } from "react";
 
 type Cast = { id: number; name: string; isPublished: boolean; missing: number };
@@ -61,7 +62,7 @@ export function PushPicker({ casts, sites, action, button, castQ, siteQ, showMis
           <button
             className={danger ? "btn-danger" : "btn-primary"}
             disabled={pending || !cs.length || !ss.length}
-            onClick={() => confirm(`${cs.length}人 × ${ss.length}サイトで実行します。よろしいですか？`) && start(async () => { const r = await action(cs, ss); setMsg({ ok: r.ok, text: r.message }); })}
+            onClick={() => void askConfirm(`${cs.length}人 × ${ss.length}サイトで実行します。よろしいですか？`).then((ok) => ok && start(async () => { const r = await action(cs, ss); setMsg({ ok: r.ok, text: r.message }); }))}
           >
             {pending ? "実行中…" : button}
           </button>

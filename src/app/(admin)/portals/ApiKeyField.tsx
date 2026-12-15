@@ -1,4 +1,5 @@
 "use client";
+import { askConfirm } from "@/lib/askConfirm";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { addApiKey, deleteApiKey, generateApiKey, listApiKeys, revealApiKey, type KeyItem } from "./keyActions";
 
@@ -70,7 +71,7 @@ export function ApiKeyField({ name, hasKey }: { name: string; hasKey: boolean })
                 <span>{k.label}</span>
                 <span className="font-mono text-xs text-zinc-400">••••{k.last4}</span>
               </button>
-              <button type="button" title="登録を消す" disabled={pending} onClick={() => confirm(`「${k.label}」の登録を消しますか？`) && start(async () => { await deleteApiKey(k.id); setData(await listApiKeys()); })} className="px-2 text-xs text-zinc-500 hover:text-rose-300">×</button>
+              <button type="button" title="登録を消す" disabled={pending} onClick={() => void askConfirm(`「${k.label}」の登録を消しますか？`).then((ok) => ok && start(async () => { await deleteApiKey(k.id); setData(await listApiKeys()); }))} className="px-2 text-xs text-zinc-500 hover:text-rose-300">×</button>
             </div>
           ))}
           {data && !data.current && !data.keys.length && <div className="px-2 py-1.5 text-xs text-zinc-500">登録済みのキーはまだありません</div>}

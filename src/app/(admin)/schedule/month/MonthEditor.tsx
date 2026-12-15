@@ -1,4 +1,5 @@
 "use client";
+import { askConfirm } from "@/lib/askConfirm";
 import { useMemo, useState, useTransition } from "react";
 import { applyBaseSchedule, saveBaseSchedule, saveWeek, type Cell } from "../actions";
 
@@ -29,7 +30,7 @@ export function MonthEditor({ castId, castName, month, today, dayChangeHour, bas
           <div className="flex gap-2">
             <button className="btn" disabled={pending} onClick={() => start(async () => setMsg((await saveBaseSchedule(castId, b)).message))}>基本出勤を保存</button>
             <button className="btn-primary" disabled={pending} onClick={() => start(async () => { await saveBaseSchedule(castId, b); setMsg((await applyBaseSchedule(castId, month)).message); location.reload(); })}>この月に適用</button>
-            <button className="btn" disabled={pending} title="基本出勤を登録している全員に適用" onClick={() => confirm("基本出勤がある全員の、この月の未設定の日に入れます。よろしいですか？") && start(async () => { setMsg((await applyBaseSchedule(castId, month, allCastIds)).message); location.reload(); })}>全員に適用</button>
+            <button className="btn" disabled={pending} title="基本出勤を登録している全員に適用" onClick={() => void askConfirm("基本出勤がある全員の、この月の未設定の日に入れます。よろしいですか？").then((ok) => ok && start(async () => { setMsg((await applyBaseSchedule(castId, month, allCastIds)).message); location.reload(); }))}>全員に適用</button>
           </div>
         </div>
         <div className="grid grid-cols-2 gap-2 md:grid-cols-7">

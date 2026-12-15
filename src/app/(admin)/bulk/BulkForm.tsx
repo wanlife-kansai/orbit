@@ -1,4 +1,5 @@
 "use client";
+import { askConfirm } from "@/lib/askConfirm";
 import { useState, useTransition } from "react";
 import { deleteBulk, sendBulk } from "./actions";
 
@@ -54,7 +55,7 @@ export function BulkForm({ contents, templates, history }: { contents: Content[]
               <button
                 className="btn-primary"
                 disabled={pending || !title.trim() || !sel.length}
-                onClick={() => confirm(`「${title}」を ${sel.length}件のコンテンツへ今すぐ更新します。よろしいですか？`) && start(async () => { const r = await sendBulk({ title, body, contentIds: sel }); setMsg({ ok: r.ok, text: r.message }); if (r.ok) { setTitle(""); setBody(""); setStep(""); } })}
+                onClick={() => void askConfirm(`「${title}」を ${sel.length}件のコンテンツへ今すぐ更新します。よろしいですか？`).then((ok) => ok && start(async () => { const r = await sendBulk({ title, body, contentIds: sel }); setMsg({ ok: r.ok, text: r.message }); if (r.ok) { setTitle(""); setBody(""); setStep(""); } }))}
               >
                 {pending ? "更新中…" : "まとめて更新"}
               </button>

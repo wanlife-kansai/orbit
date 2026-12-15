@@ -53,15 +53,6 @@ export function CastEditor({
     setMsg(null);
   }, []);
 
-  // 未保存のまま離れようとしたら確認
-  useEffect(() => {
-    const h = (e: BeforeUnloadEvent) => {
-      if (dirty) e.preventDefault();
-    };
-    window.addEventListener("beforeunload", h);
-    return () => window.removeEventListener("beforeunload", h);
-  }, [dirty]);
-
   const save = useCallback(() => {
     start(async () => {
       const input = { ...v };

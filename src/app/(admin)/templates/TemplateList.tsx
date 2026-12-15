@@ -1,4 +1,5 @@
 "use client";
+import { askConfirm } from "@/lib/askConfirm";
 import Link from "next/link";
 import { useState, useTransition } from "react";
 import { deleteTemplates, reorderTemplates } from "./actions";
@@ -31,7 +32,7 @@ export function TemplateList({ items }: { items: T[] }) {
         ))}
         <div className="ml-auto flex gap-2">
           <button className="btn-primary" disabled={!dirty || pending} onClick={() => start(async () => { await reorderTemplates(list.map((x) => x.id)); setDirty(false); })}>並び順を保存</button>
-          <button className="btn-danger" disabled={!sel.length || pending} onClick={() => confirm(`${sel.length}件を削除します。よろしいですか？`) && start(async () => { await deleteTemplates(sel); setList(list.filter((x) => !sel.includes(x.id))); setSel([]); })}>選択削除</button>
+          <button className="btn-danger" disabled={!sel.length || pending} onClick={() => void askConfirm(`${sel.length}件を削除します。よろしいですか？`).then((ok) => ok && start(async () => { await deleteTemplates(sel); setList(list.filter((x) => !sel.includes(x.id))); setSel([]); }))}>選択削除</button>
         </div>
       </div>
       <div className="card overflow-x-auto">

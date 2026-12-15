@@ -1,4 +1,5 @@
 "use client";
+import { askConfirm } from "@/lib/askConfirm";
 import { useState, useTransition } from "react";
 import { saveContent, sendNow, setTimer, type ContentForm } from "../actions";
 import type { ContentEntry } from "@/db/schema";
@@ -73,7 +74,7 @@ export function ContentEditor({ id, auto, active, nextRunAt, initial, templates 
             <button
               className="btn-primary"
               disabled={!auto || pending || !direct.title.trim()}
-              onClick={() => confirm(`「${direct.title}」を今すぐ送ります。よろしいですか？`) && start(async () => { const r = await sendNow(id, direct); setMsg({ ok: r.ok, text: r.message }); })}
+              onClick={() => void askConfirm(`「${direct.title}」を今すぐ送ります。よろしいですか？`).then((ok) => ok && start(async () => { const r = await sendNow(id, direct); setMsg({ ok: r.ok, text: r.message }); }))}
             >
               {auto ? "今すぐサイトへ送る" : "接続準備中のため送れません"}
             </button>
@@ -111,7 +112,7 @@ export function ContentEditor({ id, auto, active, nextRunAt, initial, templates 
             </ol>
             <div className="flex gap-2">
               <button className="btn" onClick={() => up({ entries: [...f.entries, { title: "", body: "" }] })}>＋ 空の行を追加</button>
-              <button className="btn-danger" onClick={() => confirm("すべて削除しますか？") && up({ entries: [] })}>すべて削除</button>
+              <button className="btn-danger" onClick={() => void askConfirm("すべて削除しますか？").then((ok) => ok && up({ entries: [] }))}>すべて削除</button>
             </div>
             <p className="text-xs text-zinc-500">上から順に、指定した間隔で1件ずつ送ります。右のテンプレートをクリックすると末尾に追加されます。</p>
             <button className="btn-primary" disabled={pending} onClick={() => save("timer")}>この内容で保存（タイマー更新を使う）</button>
@@ -160,7 +161,7 @@ export function ContentEditor({ id, auto, active, nextRunAt, initial, templates 
               >
                 24時間分を登録
               </button>
-              <button className="btn-danger" onClick={() => confirm("すべて削除しますか？") && up({ times: [] })}>すべて削除</button>
+              <button className="btn-danger" onClick={() => void askConfirm("すべて削除しますか？").then((ok) => ok && up({ times: [] }))}>すべて削除</button>
             </div>
             <button className="btn-primary" disabled={pending} onClick={() => save("times")}>この内容で保存（時刻指定更新を使う）</button>
           </div>

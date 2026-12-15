@@ -1,4 +1,5 @@
 "use client";
+import { askConfirm } from "@/lib/askConfirm";
 import { useState, useTransition } from "react";
 import { saveAliases } from "../actions";
 
@@ -26,9 +27,10 @@ export function AliasEditor({ rows, sites }: { rows: Row[]; sites: { code: strin
         <label className="text-sm text-zinc-400">サイト</label>
         <select
           value={site}
-          onChange={(e) => {
-            if (dirty && !confirm("保存していない変更があります。サイトを切り替えますか？")) return;
-            setSite(e.target.value);
+          onChange={async (e) => {
+            const next = e.target.value;
+            if (dirty && !(await askConfirm("保存していない変更があります。サイトを切り替えますか？", { ok: "切り替える" }))) return;
+            setSite(next);
             setDirty(false);
           }}
           className="input"

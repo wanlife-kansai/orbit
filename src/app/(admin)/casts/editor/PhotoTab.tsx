@@ -1,4 +1,5 @@
 "use client";
+import { askConfirm } from "@/lib/askConfirm";
 import { useRef, useState } from "react";
 import { PHOTO_MAX, THUMB_MAX } from "@/lib/castFields";
 import { Card } from "./ui";
@@ -61,7 +62,9 @@ function Section({
     void send({ method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ids }) });
   };
   const remove = (p: Photo) => {
-    if (confirm("この画像を削除しますか？")) void send({ method: "DELETE" }, `${base}?photoId=${p.id}`);
+    void askConfirm("この画像を削除しますか？", { ok: "削除する", danger: true }).then((ok) => {
+      if (ok) void send({ method: "DELETE" }, `${base}?photoId=${p.id}`);
+    });
   };
 
   return (
