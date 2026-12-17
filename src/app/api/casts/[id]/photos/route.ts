@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { and, asc, eq, max } from "drizzle-orm";
 import { db, schema } from "@/db";
-import { currentShopId } from "@/lib/shop";
+import { afterForShop, currentShopId } from "@/lib/shop";
+import { autoDeliverPhotos } from "@/lib/official";
 import { PHOTO_MAX, THUMB_MAX } from "@/lib/castFields";
 import { removeImage, saveImage } from "@/lib/storage";
 
@@ -44,6 +45,7 @@ export async function POST(req: Request, ctx: Ctx) {
   } catch (e) {
     return NextResponse.json({ error: e instanceof Error ? e.message : "保存できませんでした", photos: await list(castId) }, { status: 400 });
   }
+  await afterForShop(() => autoDeliverPhotos(castId));
   return NextResponse.json({ photos: await list(castId) });
 }
 
@@ -56,6 +58,7 @@ export async function PATCH(req: Request, ctx: Ctx) {
   for (let i = 0; i < ids.length; i++) {
     await db.update(castPhotos).set({ sortOrder: i + 1 }).where(and(eq(castPhotos.id, ids[i]), eq(castPhotos.castId, castId)));
   }
+  await afterForShop(() => autoDeliverPhotos(castId));
   return NextResponse.json({ photos: await list(castId) });
 }
 
@@ -68,6 +71,7 @@ export async function DELETE(req: Request, ctx: Ctx) {
   if (p) {
     await db.delete(castPhotos).where(eq(castPhotos.id, p.id));
     await removeImage(p.url);
+    await afterForShop(() => autoDeliverPhotos(castId));
   }
   return NextResponse.json({ photos: await list(castId) });
 }

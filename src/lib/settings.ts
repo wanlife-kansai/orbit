@@ -35,6 +35,8 @@ export type ShopSettings = {
   autoSyncGirl: boolean; // 女性更新時オフィシャルを対象にする
   autoSyncScheduleSites: string[];
   autoSyncGirlSites: string[];
+  /** 写真：サイトごとに、そのサイトで直接登録した写真を優先するか（"site"、既定）、ORBITの写真で上書きするか（"orbit"） */
+  photoPriority: Record<string, "site" | "orbit">;
   // 写メ日記転送
   diary: {
     running: boolean;
@@ -80,6 +82,7 @@ export const DEFAULT_SETTINGS: ShopSettings = {
   autoSyncGirl: true,
   autoSyncScheduleSites: [],
   autoSyncGirlSites: [],
+  photoPriority: {},
   diary: { running: false, sourceSite: "", sourceUrl: "", footer: "", fromEmail: "", targets: [], excludedCasts: [] },
   aiMonthlyLimit: 50,
   freeSiteMemos: {},

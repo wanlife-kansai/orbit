@@ -5,6 +5,8 @@ import { currentShopId } from "@/lib/shop";
 import { getOfficialPortal, linkedCount } from "@/lib/official";
 import { OfficialPanel } from "./OfficialPanel";
 import { TargetSites } from "./TargetSites";
+import { PhotoPriority } from "./PhotoPriority";
+import { getSettings } from "@/lib/settings";
 import { PortalAccount } from "./PortalAccount";
 import { getShop } from "@/lib/shop";
 import { targetSitesOf } from "@/lib/targets";
@@ -29,6 +31,7 @@ export default async function PortalsPage() {
       <div className="space-y-4">
         <OfficialPanel url={acc?.loginId ?? ""} hasKey={!!acc?.passwordEnc} linked={linked} lastCheck={acc?.lastCheckResult ?? ""} />
         <TargetSites initial={targetSitesOf(shop)} />
+        <PhotoPriority sites={targetSitesOf(shop)} initial={(await getSettings()).photoPriority ?? {}} />
         <p className="text-sm text-zinc-400">
           ポータルサイトのログインID・パスワードは <a href="/accounts" className="text-violet-300 underline">サイトのログイン情報</a> で設定します。
         </p>

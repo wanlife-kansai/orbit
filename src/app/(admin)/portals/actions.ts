@@ -100,3 +100,14 @@ export async function savePortalAccount(portalId: number, prev: Msg, fd: FormDat
   await recordCheck(portalId, t.ok, t.message);
   return { ok: t.ok, message: t.ok ? `保存しました。風俗DXにログインできました（お店速報 ${t.data}件）` : `保存しました。${t.message}`, n: prev.n + 1 };
 }
+
+/** 写真の優先（サイトごと）："site"＝そのサイトで直接登録した写真を優先、"orbit"＝ORBITの写真で上書き */
+export async function savePhotoPriority(map: Record<string, string>) {
+  const { SITES } = await import("@/lib/sites");
+  const { patchSettings } = await import("@/lib/settings");
+  const known = new Set(SITES.map((s) => s.code));
+  const clean: Record<string, "site" | "orbit"> = {};
+  for (const [k, v] of Object.entries(map ?? {})) if (known.has(k) && (v === "site" || v === "orbit")) clean[k] = v;
+  await patchSettings({ photoPriority: clean });
+  revalidatePath("/portals");
+}

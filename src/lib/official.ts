@@ -1,4 +1,4 @@
-import { and, desc, eq, gte } from "drizzle-orm";
+import { and, asc, desc, eq, gte } from "drizzle-orm";
 import { getSettings } from "./settings";
 import { db, schema } from "@/db";
 import { currentShopId, getShop } from "./shop";
@@ -195,6 +195,7 @@ export function deliverCast(castId: number) {
       const r = await call(conn, "PATCH", `casts/${rid}`, castPayload(c));
       if (r.status !== 404) {
         await log(conn, `女性「${c.name}」を更新`, r);
+        if (r.ok) await sendPhotos(conn, c, rid);
         return;
       }
       // 公式サイト側にもういない（サイト側で消された・入れ替えた）→ つながりを外して新しく追加し直す
@@ -211,6 +212,7 @@ export function deliverCast(castId: number) {
         .insert(castPortalMap)
         .values({ shopId: (await currentShopId()), castId, portalId: conn.portalId, remoteId: String(r.data.id) })
         .onConflictDoUpdate({ target: [castPortalMap.castId, castPortalMap.portalId], set: { remoteId: String(r.data.id) } });
+      await sendPhotos(conn, c, String(r.data.id));
       // 追加したばかりの女性には、今日以降の出勤もまとめて送る
       const shop = await getShop();
       const today = businessDate(shop.dayChangeHour);
@@ -220,6 +222,66 @@ export function deliverCast(castId: number) {
         .where(and(eq(schedules.castId, castId), gte(schedules.date, today)));
       if (rows.length) await deliverSchedules(rows.map((x) => ({ castId, date: x.date })));
     }
+  });
+}
+
+/* ---------- 写真 ---------- */
+type PhotoKind = "photo" | "thumb";
+type SitePhotos = { max?: Partial<Record<PhotoKind, number>> } & Partial<Record<PhotoKind, { url: string; fromOrbit: boolean }[]>>;
+
+/**
+ * 写真を公式サイトへ。
+ * ・送る枚数は公式サイト側の上限まで（上限は公式サイトから受け取る）
+ * ・「公式サイトを優先」（既定）のときは、公式サイトで直接登録した写真があればその種類は送らない
+ * ・「ORBITを優先」のときは、ORBITに写真があれば公式サイトの写真をORBITの内容に置き換える
+ * ・ORBITに1枚もない種類は送らない（公式サイトの写真を消さない）
+ */
+async function sendPhotos(conn: Conn, c: { id: number; name: string }, rid: string) {
+  const rows = await db
+    .select({ kind: schema.castPhotos.kind, url: schema.castPhotos.url })
+    .from(schema.castPhotos)
+    .where(eq(schema.castPhotos.castId, c.id))
+    .orderBy(asc(schema.castPhotos.sortOrder), asc(schema.castPhotos.id));
+  const mine: Record<PhotoKind, string[]> = { photo: [], thumb: [] };
+  for (const p of rows) if (/^https:\/\//.test(p.url)) mine[p.kind === "thumb" ? "thumb" : "photo"].push(p.url);
+  if (!mine.photo.length && !mine.thumb.length) return;
+
+  const cur = await call(conn, "GET", `photos/${rid}`);
+  if (!cur.ok) {
+    if (cur.status === 404 && !String(cur.error).includes("女性")) return; // 公式サイトが写真の受け取りに未対応
+    await log(conn, `女性「${c.name}」の写真`, cur);
+    return;
+  }
+  const site = cur.data as SitePhotos;
+  const priority = (await getSettings()).photoPriority?.official ?? "site";
+  const body: Partial<Record<PhotoKind, string[]>> = {};
+  const kept: string[] = [];
+  for (const k of ["photo", "thumb"] as PhotoKind[]) {
+    if (!mine[k].length) continue;
+    const there = site[k] ?? [];
+    if (priority === "site" && there.some((x) => !x.fromOrbit)) {
+      kept.push(k === "thumb" ? "サムネイル" : "写真");
+      continue;
+    }
+    const max = Number(site.max?.[k] ?? mine[k].length);
+    body[k] = mine[k].slice(0, Math.max(0, max));
+  }
+  if (Object.keys(body).length) {
+    const r = await call(conn, "PUT", `photos/${rid}`, body);
+    const n = Object.values(body).reduce((a, l) => a + (l?.length ?? 0), 0);
+    await log(conn, `女性「${c.name}」の写真 ${n}枚を送信`, r);
+  }
+  if (kept.length) await log(conn, `女性「${c.name}」の${kept.join("・")}：公式サイトで直接登録した写真を優先して送りませんでした`, { ok: true, status: 200, data: null, error: "" });
+}
+
+/** 写真だけを公式サイトへ（ORBITで写真を追加・並び替え・削除したとき） */
+export function deliverPhotos(castId: number) {
+  return safely(async (conn) => {
+    const [c] = await db.select().from(casts).where(and(eq(casts.id, castId), eq(casts.shopId, (await currentShopId()))));
+    if (!c || isOffFor(c, "official")) return;
+    const rid = await remoteIdOf(conn, castId);
+    if (rid) await sendPhotos(conn, c, rid);
+    else await deliverCast(castId); // まだつながっていなければ、女性ごと追加（写真も一緒に送る）
   });
 }
 
@@ -491,6 +553,9 @@ export async function autoDeliverSchedules(items: { castId: number; date: string
 }
 export async function autoDeliverCast(castId: number) {
   if ((await getSettings()).autoSyncGirl) await deliverCast(castId);
+}
+export async function autoDeliverPhotos(castId: number) {
+  if ((await getSettings()).autoSyncGirl) await deliverPhotos(castId);
 }
 export async function autoDeliverCastFields(castIds: number[], what: string) {
   if ((await getSettings()).autoSyncGirl) await deliverCastFields(castIds, what);
